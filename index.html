@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Work Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Work Tracker">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--bg:#0f0f0f;--bg2:#1a1a1a;--bg3:#242424;--bg4:#2e2e2e;
+--text:#f0efe8;--text2:#aaa;--text3:#555;
+--brd:rgba(255,255,255,0.07);--brd2:rgba(255,255,255,0.16);
+--gold:#c9a84c;--goldd:#8a6e2f;--goldbg:rgba(201,168,76,0.12);--goldbg2:rgba(201,168,76,0.22);
+--gbg:#0d2208;--gtxt:#7fc45a;--gbrd:#2a5c14;
+--rbg:#220d0d;--rtxt:#e07070;--rbrd:#5c1414;
+--bbg:#0d1a2e;--btxt:#6aadee;--bbrd:#1a4070;
+--r:12px;--rs:8px;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{max-width:520px;margin:0 auto;padding:14px 14px 48px}
+.setup-screen{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;align-items:center;justify-content:center;padding:24px}
+.setup-card{background:var(--bg2);border:0.5px solid var(--brd2);border-radius:var(--r);padding:28px 22px;width:100%;max-width:380px}
+.setup-logo{text-align:center;margin-bottom:18px}
+.setup-logo img{width:60px;height:60px;object-fit:contain}
+.setup-title{font-size:17px;font-weight:700;color:var(--gold);text-align:center;margin-bottom:3px}
+.setup-sub{font-size:12px;color:var(--text3);text-align:center;margin-bottom:22px}
+.setup-label{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;display:block}
+.setup-input{width:100%;padding:11px 13px;font-size:15px;background:var(--bg3);border:0.5px solid var(--brd2);border-radius:var(--rs);color:var(--text);outline:none;font-family:inherit;margin-bottom:13px}
+.setup-input:focus{border-color:var(--goldd)}
+.setup-btn{width:100%;padding:13px;font-size:15px;font-weight:700;background:var(--goldbg2);color:var(--gold);border:0.5px solid var(--goldd);border-radius:var(--r);cursor:pointer;font-family:inherit}
+.header{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--bg2);border-radius:var(--r);border:0.5px solid var(--brd2);margin-bottom:12px}
+.logo-wrap{width:38px;height:38px;border-radius:50%;background:#000;border:1.5px solid var(--goldd);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden}
+.logo-wrap img{width:30px;height:30px;object-fit:contain}
+.header-text{flex:1;min-width:0}
+.header-org{font-size:10px;font-weight:600;color:var(--gold);text-transform:uppercase;letter-spacing:.06em}
+.header-name{font-size:14px;font-weight:700;color:var(--text)}
+.header-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.sync-row{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--text3)}
+.sync-dot{width:6px;height:6px;border-radius:50%;background:var(--gbrd)}
+.sync-dot.syncing{background:var(--gold);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.edit-btn{font-size:10px;color:var(--text3);background:none;border:none;cursor:pointer;text-decoration:underline}
+.mode-toggle{display:flex;gap:6px;margin-bottom:14px}
+.mode-btn{flex:1;padding:11px 8px;font-size:13px;font-weight:600;border-radius:var(--r);border:0.5px solid var(--brd2);cursor:pointer;background:var(--bg2);color:var(--text2);transition:all .2s;text-align:center}
+.mode-btn .mi{font-size:18px;display:block;margin-bottom:3px}
+.mode-btn.active.office{background:var(--gbg);color:var(--gtxt);border-color:var(--gbrd)}
+.mode-btn.active.remote{background:var(--bbg);color:var(--btxt);border-color:var(--bbrd)}
+.tabs{display:flex;background:var(--bg2);border-radius:var(--r);padding:3px;margin-bottom:13px;gap:2px;border:0.5px solid var(--brd)}
+.tab{flex:1;padding:7px 4px;font-size:12px;font-weight:500;border:none;border-radius:var(--rs);cursor:pointer;background:transparent;color:var(--text2)}
+.tab.active{background:var(--bg4);color:var(--gold)}
+.card{background:var(--bg2);border-radius:var(--r);border:0.5px solid var(--brd);padding:15px;margin-bottom:11px}
+.card-title{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:11px}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:11px}
+.metric{background:var(--bg2);border-radius:var(--rs);padding:11px 9px;border:0.5px solid var(--brd)}
+.metric-label{font-size:10px;color:var(--text3);margin-bottom:3px;text-transform:uppercase;letter-spacing:.04em}
+.metric-value{font-size:18px;font-weight:700;color:var(--text);line-height:1}
+.metric-value.gold{color:var(--gold)}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:2px}
+.type-row{display:flex;gap:6px;margin-bottom:11px}
+.type-btn{flex:1;padding:8px;font-size:12px;font-weight:500;border:0.5px solid var(--brd2);border-radius:var(--rs);cursor:pointer;background:var(--bg3);color:var(--text2)}
+.type-btn.active{background:var(--gbg);color:var(--gtxt);border-color:var(--gbrd)}
+.clock-btn{width:100%;padding:14px;font-size:16px;font-weight:700;border-radius:var(--r);border:0.5px solid var(--brd2);cursor:pointer;background:var(--bg3);color:var(--text)}
+.clock-btn.clkin{background:var(--rbg);color:var(--rtxt);border-color:var(--rbrd)}
+.clock-btn.clkout{background:var(--gbg);color:var(--gtxt);border-color:var(--gbrd)}
+.status-row{display:flex;justify-content:space-between;align-items:center;margin-top:9px}
+.badge{display:inline-block;font-size:11px;font-weight:500;padding:3px 9px;border-radius:20px}
+.badge-in{background:var(--rbg);color:var(--rtxt)}
+.badge-out{background:var(--bg3);color:var(--text3)}
+.live-timer{font-size:13px;color:var(--gold);font-variant-numeric:tabular-nums;font-weight:600}
+.act-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:11px}
+.act-btn{padding:8px 5px;font-size:11px;font-weight:500;border:0.5px solid var(--brd2);border-radius:var(--rs);cursor:pointer;background:var(--bg3);color:var(--text2);text-align:center;line-height:1.3}
+.act-btn.active{background:var(--bbg);color:var(--btxt);border-color:var(--bbrd)}
+.bill-clock{text-align:center;padding:16px 0 12px}
+.bill-time{font-size:48px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums;line-height:1}
+.bill-time.stopped{color:var(--text3)}
+.bill-units{margin-top:8px;font-size:13px;color:var(--text2)}
+.bill-units span{color:var(--gold);font-weight:700;font-size:15px}
+.inc-pills{display:flex;gap:3px;flex-wrap:wrap;margin-top:8px;justify-content:center}
+.inc-pill{font-size:10px;padding:2px 6px;background:var(--bg3);border:0.5px solid var(--brd);border-radius:20px;color:var(--text3)}
+.inc-pill.lit{background:var(--goldbg);border-color:var(--goldd);color:var(--gold);font-weight:600}
+.inc-pill.past{opacity:.3}
+.bill-controls{display:flex;gap:7px;margin-top:12px}
+.bill-start{flex:2;padding:13px;font-size:15px;font-weight:700;border-radius:var(--r);border:none;cursor:pointer;font-family:inherit}
+.bill-start.idle{background:var(--bbg);color:var(--btxt);border:0.5px solid var(--bbrd)}
+.bill-start.running{background:var(--rbg);color:var(--rtxt);border:0.5px solid var(--rbrd)}
+.bill-discard{flex:1;padding:13px;font-size:12px;font-weight:500;border-radius:var(--r);border:0.5px solid var(--brd2);cursor:pointer;background:var(--bg3);color:var(--text3);font-family:inherit}
+.desc-input{width:100%;padding:9px 11px;font-size:13px;background:var(--bg3);border:0.5px solid var(--brd2);border-radius:var(--rs);color:var(--text);outline:none;font-family:inherit;margin-top:9px}
+.desc-input:focus{border-color:var(--goldd)}
+.thu-banner{border-radius:var(--r);padding:13px 15px;margin-bottom:11px;border:0.5px solid}
+.thu-banner.pre{background:var(--goldbg);border-color:var(--goldd)}
+.thu-banner.due{background:var(--goldbg2);border-color:var(--gold)}
+.thu-title{font-size:13px;font-weight:700;color:var(--gold);margin-bottom:3px}
+.thu-sub{font-size:11px;color:var(--goldd);margin-bottom:9px}
+.thu-btn{width:100%;padding:9px;font-size:13px;font-weight:700;background:var(--gold);color:#0f0f0f;border:none;border-radius:var(--rs);cursor:pointer;font-family:inherit}
+.filter-row{display:flex;gap:5px;margin-bottom:11px}
+.fbtn{flex:1;padding:6px 4px;font-size:11px;font-weight:500;border:0.5px solid var(--brd);border-radius:var(--rs);cursor:pointer;background:var(--bg3);color:var(--text2);text-align:center}
+.fbtn.active{background:var(--goldbg);color:var(--gold);border-color:var(--goldd)}
+.entry{background:var(--bg3);border-radius:var(--rs);border:0.5px solid var(--brd);padding:10px 12px;margin-bottom:6px}
+.entry-row{display:flex;justify-content:space-between;align-items:flex-start}
+.edot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.edot.office{background:var(--gbrd)}
+.edot.remote{background:var(--bbrd)}
+.elabel{font-size:12px;font-weight:600;color:var(--text)}
+.esub{font-size:11px;color:var(--text3);margin-top:2px}
+.eval{font-size:14px;font-weight:700;color:var(--text);text-align:right}
+.del-btn{background:none;border:none;cursor:pointer;color:var(--text3);font-size:12px;padding:0 0 0 8px}
+.empty{text-align:center;padding:28px;color:var(--text3);font-size:13px}
+.rpt-header{display:flex;align-items:center;gap:12px;padding-bottom:14px;margin-bottom:14px;border-bottom:0.5px solid var(--brd2)}
+.rpt-logo{width:44px;height:44px;border-radius:50%;background:#000;border:1.5px solid var(--goldd);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.rpt-logo img{width:34px;height:34px;object-fit:contain}
+.rpt-org{font-size:12px;font-weight:700;color:var(--gold)}
+.rpt-person{font-size:15px;font-weight:700;color:var(--text);margin-top:2px}
+.rpt-period{font-size:11px;color:var(--text3);margin-top:2px}
+.rpt-sec{margin-bottom:18px}
+.rpt-sec-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;padding-bottom:6px;border-bottom:0.5px solid var(--brd)}
+.rpt-table{width:100%;border-collapse:collapse;font-size:12px}
+.rpt-table th{font-size:10px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.04em;padding:4px 7px 6px;text-align:left;border-bottom:0.5px solid var(--brd2)}
+.rpt-table td{padding:7px 7px;border-bottom:0.5px solid var(--brd);color:var(--text);vertical-align:top}
+.rpt-table .sub{font-size:10px;color:var(--text3)}
+.atag{display:inline-block;font-size:10px;padding:1px 6px;border-radius:20px;background:var(--bbg);color:var(--btxt);border:0.5px solid var(--bbrd)}
+.rpt-sub{display:flex;justify-content:space-between;padding:9px 10px;background:var(--bg3);border-radius:var(--rs);margin-top:6px;font-size:13px;font-weight:600}
+.rpt-grand{display:flex;justify-content:space-between;padding:13px 14px;background:var(--goldbg2);border:0.5px solid var(--goldd);border-radius:var(--r);margin-top:14px}
+.rpt-grand-label{font-size:14px;font-weight:700;color:var(--gold)}
+.rpt-grand-val{font-size:18px;font-weight:700;color:var(--gold)}
+.send-sec{margin-top:14px}
+.mgr-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+.mgr-chip{font-size:12px;padding:4px 10px;background:var(--goldbg);color:var(--gold);border:0.5px solid var(--goldd);border-radius:20px;cursor:pointer}
+.form-label{font-size:11px;color:var(--text2);margin-bottom:4px;display:block;text-transform:uppercase;letter-spacing:.04em}
+.form-input{width:100%;padding:9px 11px;font-size:13px;background:var(--bg3);border:0.5px solid var(--brd2);border-radius:var(--rs);color:var(--text);outline:none;font-family:inherit;margin-bottom:9px}
+.form-input:focus{border-color:var(--goldd)}
+.send-btn{width:100%;padding:13px;font-size:15px;font-weight:700;background:var(--goldbg2);color:var(--gold);border:0.5px solid var(--goldd);border-radius:var(--r);cursor:pointer;font-family:inherit}
+.man-form{display:none}
+.man-form.active{display:block}
+.form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--gold);color:#0f0f0f;padding:10px 20px;border-radius:20px;font-size:13px;font-weight:600;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap;z-index:999}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+select{width:100%;padding:9px 11px;font-size:13px;background:var(--bg3);border:0.5px solid var(--brd2);border-radius:var(--rs);color:var(--text);outline:none;font-family:inherit}
+</style>
+</head>
+<body>
+
+<div class="setup-screen" id="setup-screen">
+  <div class="setup-card">
+    <div class="setup-logo"><img id="setup-logo" src="icon-192.png" alt="Logo"></div>
+    <div class="setup-title">Ministerios Una Voz Profetica</div>
+    <div class="setup-sub">Work Tracker - First-time setup</div>
+    <label class="setup-label">Your full name</label>
+    <input class="setup-input" type="text" id="setup-name" placeholder="Full name" autocomplete="name">
+    <label class="setup-label">Your email</label>
+    <input class="setup-input" type="email" id="setup-email" placeholder="your@email.com" autocomplete="email">
+    <button class="setup-btn" onclick="completeSetup()">Start tracking</button>
+  </div>
+</div>
+
+<div class="app" id="main-app" style="display:none">
+  <div id="toast" class="toast"></div>
+
+  <div class="header">
+    <div class="logo-wrap"><img id="logo-img" src="icon-192.png" alt="Logo"></div>
+    <div class="header-text">
+      <div class="header-org">Ministerios Una Voz Profetica</div>
+      <div class="header-name" id="hdr-name">-</div>
+    </div>
+    <div class="header-right">
+      <div class="sync-row"><span class="sync-dot" id="sync-dot"></span><span id="sync-status">Saved</span></div>
+      <button class="edit-btn" onclick="showSetup()">edit profile</button>
+    </div>
+  </div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active office" id="mode-office" onclick="setMode('office')">
+      <span class="mi">&#x1F3E2;</span>Office
+    </button>
+    <button class="mode-btn remote" id="mode-remote" onclick="setMode('remote')">
+      <span class="mi">&#x1F4BB;</span>Remote
+    </button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('track')">Track</button>
+    <button class="tab" onclick="showTab('manual')">Manual</button>
+    <button class="tab" onclick="showTab('log')">Log</button>
+    <button class="tab" onclick="showTab('report')">Report</button>
+  </div>
+
+  <div id="tab-track">
+    <div id="thu-banner"></div>
+    <div id="office-track">
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">This week</div><div class="metric-value" id="o-week-hrs">0.0h</div><div class="metric-sub" id="o-week-entries">0 entries</div></div>
+        <div class="metric"><div class="metric-label">Total pay</div><div class="metric-value gold" id="o-week-pay">$100</div><div class="metric-sub">hrs + cursos</div></div>
+        <div class="metric"><div class="metric-label">Today</div><div class="metric-value" id="o-today-hrs">0.0h</div><div class="metric-sub" id="o-today-label">-</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Clock in / out</div>
+        <button class="clock-btn clkout" id="clk-btn" onclick="toggleClock()"><span id="clk-label">Clock In</span></button>
+        <div class="status-row">
+          <span class="badge badge-out" id="clk-badge">Not clocked in</span>
+          <span class="live-timer" id="clk-timer">-</span>
+        </div>
+      </div>
+    </div>
+    <div id="remote-track" style="display:none">
+      <div class="metrics">
+        <div class="metric"><div class="metric-label">Today units</div><div class="metric-value" id="r-today-inc">0.0</div><div class="metric-sub">6-min increments</div></div>
+        <div class="metric"><div class="metric-label">Today hrs</div><div class="metric-value" id="r-today-hrs">0.0h</div><div class="metric-sub">raw time</div></div>
+        <div class="metric"><div class="metric-label">Week units</div><div class="metric-value gold" id="r-week-inc">0.0</div><div class="metric-sub">billable</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Activity type</div>
+        <div class="act-grid" id="act-grid"></div>
+        <input class="desc-input" type="text" id="bill-desc" placeholder="Description - e.g. Review contract with Roy Jimenez">
+      </div>
+      <div class="card">
+        <div class="bill-clock">
+          <div class="bill-time stopped" id="bill-clock">00:00:00</div>
+          <div class="bill-units">Billable: <span id="bill-inc">0.0</span> units (6-min)</div>
+          <div class="inc-pills" id="inc-pills"></div>
+        </div>
+        <div class="bill-controls">
+          <button class="bill-start idle" id="bill-btn" onclick="toggleBillable()">Start timer</button>
+          <button class="bill-discard" onclick="discardBillable()">Discard</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-manual" style="display:none">
+    <div class="card">
+      <div class="card-title">Entry type</div>
+      <div class="type-row">
+        <button class="type-btn active" id="man-mode-office" onclick="setManMode('office')">Office hours</button>
+        <button class="type-btn" id="man-mode-remote" onclick="setManMode('remote')">Remote billable</button>
+      </div>
+    </div>
+    <div id="man-office-form" class="man-form active">
+      <div class="card">
+        <div class="card-title">Log office hours</div>
+        <div class="form-grid-2">
+          <div><label class="form-label">Date</label><input type="date" class="form-input" style="margin:0" id="mo-date"></div>
+          <div><label class="form-label">Day type</label><select class="form-input" style="margin:0" id="mo-daytype"><option value="regular">Regular (Tue/Wed/Thu)</option><option value="extra">Extra day</option></select></div>
+        </div>
+        <div class="form-grid-2">
+          <div><label class="form-label">Time in</label><input type="time" class="form-input" style="margin:0" id="mo-in"></div>
+          <div><label class="form-label">Time out</label><input type="time" class="form-input" style="margin:0" id="mo-out"></div>
+        </div>
+        <label class="form-label">Note (optional)</label>
+        <input type="text" class="form-input" id="mo-note" placeholder="e.g. Covered for Adrian">
+        <div id="mo-preview" style="background:var(--bg3);border-radius:var(--rs);padding:10px 12px;margin-bottom:10px;font-size:13px;color:var(--text2);display:none"></div>
+        <button class="send-btn" onclick="saveManOffice()">Add office entry</button>
+      </div>
+    </div>
+    <div id="man-remote-form" class="man-form">
+      <div class="card">
+        <div class="card-title">Log remote billable time</div>
+        <div class="form-grid-2">
+          <div><label class="form-label">Date</label><input type="date" class="form-input" style="margin:0" id="mr-date"></div>
+          <div><label class="form-label">Start time</label><input type="time" class="form-input" style="margin:0" id="mr-start"></div>
+        </div>
+        <label class="form-label">Activity type</label>
+        <div class="act-grid" id="man-act-grid" style="margin-bottom:10px"></div>
+        <div class="form-grid-2">
+          <div><label class="form-label">Duration (minutes)</label><input type="number" class="form-input" style="margin:0" id="mr-mins" placeholder="e.g. 45" min="6" step="6" oninput="updateRemPreview()"></div>
+          <div><label class="form-label">Billable units</label><input type="text" class="form-input" style="margin:0;color:var(--gold);font-weight:700" id="mr-units-disp" readonly placeholder="0.0 units"></div>
+        </div>
+        <label class="form-label">Description</label>
+        <input type="text" class="form-input" id="mr-desc" placeholder="e.g. Research for property case">
+        <button class="send-btn" onclick="saveManRemote()">Add remote entry</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-log" style="display:none">
+    <div class="filter-row" id="log-filters"></div>
+    <div id="log-list"></div>
+  </div>
+
+  <div id="tab-report" style="display:none">
+    <div class="card">
+      <div class="filter-row" id="rpt-filters" style="margin-bottom:14px"></div>
+      <div class="rpt-header">
+        <div class="rpt-logo"><img id="rpt-logo" src="icon-192.png" alt="Logo"></div>
+        <div>
+          <div class="rpt-org">Ministerios Una Voz Profetica en las Naciones</div>
+          <div class="rpt-person" id="rpt-name">-</div>
+          <div class="rpt-period" id="rpt-period">This week</div>
+        </div>
+      </div>
+      <div class="rpt-sec">
+        <div class="rpt-sec-title">Office hours (Tue / Wed / Thu)</div>
+        <table class="rpt-table"><thead><tr><th>Date</th><th>In</th><th>Out</th><th style="text-align:right">Hours</th></tr></thead><tbody id="rpt-office-tbody"></tbody></table>
+        <div class="rpt-sub" id="rpt-office-sub"><span style="color:var(--text2)">Office subtotal</span><span>-</span></div>
+        <div class="rpt-sub" style="margin-top:5px;background:var(--goldbg)"><span style="color:var(--goldd)">Cursos Pastor Adrian Amado</span><span style="color:var(--gold)">$100.00</span></div>
+      </div>
+      <div class="rpt-sec">
+        <div class="rpt-sec-title">Remote billable hours</div>
+        <table class="rpt-table"><thead><tr><th>Date</th><th>Activity</th><th>Description</th><th style="text-align:right">Units</th></tr></thead><tbody id="rpt-remote-tbody"></tbody></table>
+        <div class="rpt-sub" id="rpt-remote-sub" style="margin-top:5px"><span style="color:var(--text2)">Remote subtotal</span><span>-</span></div>
+      </div>
+      <div class="rpt-grand"><div class="rpt-grand-label">Grand total</div><div class="rpt-grand-val" id="rpt-grand-val">-</div></div>
+      <div class="send-sec">
+        <div class="card-title" style="margin-top:16px;margin-bottom:10px">Send via Gmail</div>
+        <div class="mgr-chips">
+          <span class="mgr-chip" onclick="setMgr('maria.amado@unavozprofetica.com','Maria Amado')">Maria Amado</span>
+          <span class="mgr-chip" onclick="setMgr('adrian.amado@unavozprofetica.com','Adrian Amado')">Adrian Amado</span>
+          <span class="mgr-chip" onclick="setMgr('maria.amado@unavozprofetica.com,adrian.amado@unavozprofetica.com','Both')">Both</span>
+        </div>
+        <label class="form-label">Manager email(s)</label>
+        <input class="form-input" type="email" id="mgr-email" placeholder="manager@email.com">
+        <label class="form-label">Week ending</label>
+        <input class="form-input" type="date" id="send-weekend">
+        <button class="send-btn" id="send-report-btn" onclick="sendReport()">Send report via Gmail</button>
+        <p style="font-size:11px;color:var(--text3);text-align:center;margin-top:7px">Creates a Gmail draft - review and send from Drafts folder</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var RATE = 22;
+var CURSOS = 100;
+var WORK_DAYS = [2,3,4];
+var SIX_MIN = 360000;
+var SK = 'muvpn_unified_v3';
+
+var ACTS = [
+  {id:'research',label:'Research',icon:'&#x1F50D;'},
+  {id:'calls',label:'Calls',icon:'&#x1F4DE;'},
+  {id:'drafting',label:'Drafting',icon:'&#x270D;'},
+  {id:'review',label:'Review',icon:'&#x1F4C4;'},
+  {id:'meeting',label:'Meeting',icon:'&#x1F91D;'},
+  {id:'admin',label:'Admin',icon:'&#x1F4CB;'},
+  {id:'email',label:'Email',icon:'&#x1F4E7;'},
+  {id:'planning',label:'Planning',icon:'&#x1F5D3;'},
+  {id:'other',label:'Other',icon:'&#x2699;'}
+];
+
+var data = {entries:[],prefs:{name:'',email:'',mgrEmail:''}};
+var mode = 'office';
+var logFilter = 'week';
+var rptFilter = 'week';
+var clkRunning = false;
+var clkStart = null;
+var clkInterval = null;
+var billRunning = false;
+var billStart = null;
+var billInterval = null;
+var selAct = 'research';
+var manSelAct = 'research';
+var manMode = 'office';
+var syncTO = null;
+
+function save() {
+  setSyncStatus('syncing');
+  clearTimeout(syncTO);
+  syncTO = setTimeout(function() {
+    try {
+      localStorage.setItem(SK, JSON.stringify({data:data,mode:mode,selAct:selAct}));
+      setSyncStatus('saved');
+    } catch(e) { setSyncStatus('error'); }
+  }, 400);
+}
+
+function load() {
+  try {
+    var r = localStorage.getItem(SK);
+    if (!r) return false;
+    var p = JSON.parse(r);
+    data = p.data || data;
+    mode = p.mode || 'office';
+    selAct = p.selAct || 'research';
+    return !!(data.prefs && data.prefs.name);
+  } catch(e) { return false; }
+}
+
+function setSyncStatus(s) {
+  document.getElementById('sync-dot').className = 'sync-dot' + (s === 'syncing' ? ' syncing' : '');
+  document.getElementById('sync-status').textContent = s === 'syncing' ? 'Saving...' : 'Saved';
+}
+
+function completeSetup() {
+  var n = document.getElementById('setup-name').value.trim();
+  var e = document.getElementById('setup-email').value.trim();
+  if (!n) { document.getElementById('setup-name').focus(); return; }
+  data.prefs.name = n;
+  data.prefs.email = e;
+  save();
+  showApp();
+}
+
+function showSetup() {
+  document.getElementById('setup-name').value = data.prefs.name || '';
+  document.getElementById('setup-email').value = data.prefs.email || '';
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.getElementById('main-app').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  refreshNameUI();
+  setMode(mode);
+}
+
+function refreshNameUI() {
+  var n = data.prefs.name || '-';
+  document.getElementById('hdr-name').textContent = n;
+  document.getElementById('rpt-name').textContent = n;
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('mode-office').className = 'mode-btn' + (m === 'office' ? ' active office' : ' office');
+  document.getElementById('mode-remote').className = 'mode-btn' + (m === 'remote' ? ' active remote' : ' remote');
+  document.getElementById('office-track').style.display = m === 'office' ? 'block' : 'none';
+  document.getElementById('remote-track').style.display = m === 'remote' ? 'block' : 'none';
+  updateOfficeMetrics();
+  updateRemoteMetrics();
+  checkThursday();
+  save();
+}
+
+function calcH(e) { return (new Date(e.out) - new Date(e.in)) / 3600000; }
+function msToStr(ms) {
+  var t = Math.floor(ms/1000);
+  var h = Math.floor(t/3600);
+  var m = Math.floor((t%3600)/60);
+  var s = t%60;
+  return pad(h)+':'+pad(m)+':'+pad(s);
+}
+function pad(n) { return String(n).padStart(2,'0'); }
+function msToInc(ms) { return ms <= 0 ? 0 : Math.ceil(ms/SIX_MIN)/10; }
+function fmtDate(d) { return new Date(d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+function fmtTime(d) { return new Date(d).toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:true}); }
+function getAct(id) {
+  for (var i=0;i<ACTS.length;i++) if (ACTS[i].id===id) return ACTS[i];
+  return ACTS[8];
+}
+
+function getFiltered(filter, type) {
+  var now = new Date();
+  return data.entries.filter(function(e) {
+    if (type && e.mode !== type) return false;
+    var d = new Date(e.startedAt || e.in);
+    if (filter === 'today') {
+      var t = new Date(now); t.setHours(0,0,0,0);
+      var t2 = new Date(t); t2.setDate(t.getDate()+1);
+      return d >= t && d < t2;
+    }
+    if (filter === 'week') {
+      var diff = now.getDay()===0?-6:1-now.getDay();
+      var mon = new Date(now); mon.setDate(now.getDate()+diff); mon.setHours(0,0,0,0);
+      var sun = new Date(mon); sun.setDate(mon.getDate()+6); sun.setHours(23,59,59,999);
+      return d >= mon && d <= sun;
+    }
+    if (filter === 'month') { return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear(); }
+    return true;
+  });
+}
+
+function toggleClock() {
+  var now = new Date();
+  if (!clkRunning) {
+    clkRunning = true; clkStart = now;
+    document.getElementById('clk-btn').className = 'clock-btn clkin';
+    document.getElementById('clk-label').textContent = 'Clock Out';
+    document.getElementById('clk-badge').textContent = 'Clocked in - Office';
+    document.getElementById('clk-badge').className = 'badge badge-in';
+    clkInterval = setInterval(function() {
+      document.getElementById('clk-timer').textContent = msToStr(Date.now()-clkStart);
+      updateOfficeMetrics();
+      if (new Date().getSeconds()===0) checkThursday();
+    }, 1000);
+    showToast('Clocked in at ' + fmtTime(now));
+  } else {
+    clearInterval(clkInterval);
+    var entry = {id:Date.now(),mode:'office',in:clkStart.toISOString(),out:now.toISOString(),startedAt:clkStart.toISOString()};
+    data.entries.unshift(entry);
+    clkRunning = false; clkStart = null;
+    document.getElementById('clk-btn').className = 'clock-btn clkout';
+    document.getElementById('clk-label').textContent = 'Clock In';
+    document.getElementById('clk-badge').textContent = 'Not clocked in';
+    document.getElementById('clk-badge').className = 'badge badge-out';
+    document.getElementById('clk-timer').textContent = '-';
+    showToast('Logged ' + calcH(entry).toFixed(2) + 'h office time');
+    save(); updateOfficeMetrics();
+  }
+}
+
+function updateOfficeMetrics() {
+  var week = getFiltered('week','office');
+  var wkH = week.reduce(function(s,e){return s+calcH(e);},0);
+  if (clkRunning && clkStart) wkH += (Date.now()-clkStart)/3600000;
+  var pay = Math.round(wkH*RATE)+CURSOS;
+  document.getElementById('o-week-hrs').textContent = wkH.toFixed(1)+'h';
+  document.getElementById('o-week-pay').textContent = '$'+pay.toLocaleString();
+  document.getElementById('o-week-entries').textContent = week.length+(week.length===1?' entry':' entries');
+  var tday = getFiltered('today','office');
+  var tdH = tday.reduce(function(s,e){return s+calcH(e);},0);
+  if (clkRunning && clkStart) tdH += (Date.now()-clkStart)/3600000;
+  document.getElementById('o-today-hrs').textContent = tdH.toFixed(1)+'h';
+  document.getElementById('o-today-label').textContent = clkRunning ? 'In progress' : 'Office';
+}
+
+function renderActGrid(containerId, selectedId, clickFn) {
+  var html = '';
+  for (var i=0;i<ACTS.length;i++) {
+    var a = ACTS[i];
+    var cls = 'act-btn' + (selectedId===a.id?' active':'');
+    html += '<button class="'+cls+'" onclick="'+clickFn+'(\''+a.id+'\')"><span style="font-size:15px;display:block;margin-bottom:2px">'+a.icon+'</span>'+a.label+'</button>';
+  }
+  document.getElementById(containerId).innerHTML = html;
+}
+
+function selActivity(id) { selAct = id; renderActGrid('act-grid',selAct,'selActivity'); save(); }
+
+function toggleBillable() {
+  if (!billRunning) {
+    billRunning = true; billStart = Date.now();
+    document.getElementById('bill-btn').className = 'bill-start running';
+    document.getElementById('bill-btn').textContent = 'Stop & save';
+    document.getElementById('bill-clock').className = 'bill-time';
+    billInterval = setInterval(updateBillDisplay, 500);
+    showToast('Billable timer started');
+  } else {
+    stopBillable();
+  }
+}
+
+function updateBillDisplay() {
+  if (!billRunning||!billStart) return;
+  var ms = Date.now()-billStart;
+  document.getElementById('bill-clock').textContent = msToStr(ms);
+  var inc = msToInc(ms);
+  document.getElementById('bill-inc').textContent = inc.toFixed(1);
+  renderIncPills(ms);
+}
+
+function renderIncPills(ms) {
+  var cur = Math.ceil(ms/SIX_MIN);
+  var show = Math.max(10,cur+3);
+  var html = '';
+  for (var i=1;i<=show;i++) {
+    var mins = i*6;
+    var label = mins<60 ? mins+'m' : (mins/60).toFixed(1)+'h';
+    var cls = i===cur ? 'inc-pill lit' : i<cur ? 'inc-pill past' : 'inc-pill';
+    html += '<span class="'+cls+'">'+(i/10).toFixed(1)+'</span>';
+  }
+  document.getElementById('inc-pills').innerHTML = html;
+}
+
+function stopBillable() {
+  clearInterval(billInterval);
+  var ms = Date.now()-billStart;
+  if (ms < 10000) { showToast('Too short to log'); resetBillable(); return; }
+  var inc = msToInc(ms);
+  var desc = document.getElementById('bill-desc').value.trim();
+  var entry = {id:Date.now(),mode:'remote',activity:selAct,description:desc,startedAt:new Date(billStart).toISOString(),ms:ms,increments:inc};
+  data.entries.unshift(entry);
+  save(); updateRemoteMetrics();
+  showToast('Logged '+inc.toFixed(1)+' units ('+msToStr(ms)+')');
+  resetBillable();
+  document.getElementById('bill-desc').value = '';
+}
+
+function discardBillable() {
+  if (billRunning && !confirm('Discard current timer?')) return;
+  resetBillable(); showToast('Discarded');
+}
+
+function resetBillable() {
+  clearInterval(billInterval); billRunning=false; billStart=null;
+  document.getElementById('bill-clock').textContent='00:00:00';
+  document.getElementById('bill-clock').className='bill-time stopped';
+  document.getElementById('bill-btn').className='bill-start idle';
+  document.getElementById('bill-btn').textContent='Start timer';
+  document.getElementById('bill-inc').textContent='0.0';
+  document.getElementById('inc-pills').innerHTML='';
+}
+
+function updateRemoteMetrics() {
+  var tday = getFiltered('today','remote');
+  var week = getFiltered('week','remote');
+  var tdInc = tday.reduce(function(s,e){return s+e.increments;},0);
+  var tdMs  = tday.reduce(function(s,e){return s+e.ms;},0);
+  var wkInc = week.reduce(function(s,e){return s+e.increments;},0);
+  document.getElementById('r-today-inc').textContent = tdInc.toFixed(1);
+  document.getElementById('r-today-hrs').textContent = (tdMs/3600000).toFixed(2)+'h';
+  document.getElementById('r-week-inc').textContent  = wkInc.toFixed(1);
+}
+
+function checkThursday() {
+  var now = new Date();
+  var banner = document.getElementById('thu-banner');
+  if (now.getDay() !== 4) { banner.innerHTML=''; return; }
+  var allWeek = getFiltered('week',null);
+  if (!allWeek.length) { banner.innerHTML=''; return; }
+  var minsLeft = (16*60)-(now.getHours()*60+now.getMinutes());
+  if (minsLeft > 0) {
+    var h = Math.floor(minsLeft/60), m = minsLeft%60;
+    var timeStr = h>0 ? h+'h '+m+'m' : m+' min';
+    banner.innerHTML = '<div class="thu-banner pre"><div class="thu-title">Timesheet due today by 4:00 PM</div><div class="thu-sub">'+timeStr+' remaining - '+allWeek.length+' entries logged</div><button class="thu-btn" onclick="showTab(\'report\')">Review and send timesheet</button></div>';
+  } else {
+    var lateStr = Math.abs(minsLeft)+' min past deadline';
+    banner.innerHTML = '<div class="thu-banner due"><div class="thu-title">4:00 PM deadline reached</div><div class="thu-sub">'+lateStr+' - '+allWeek.length+' entries ready</div><button class="thu-btn" onclick="showTab(\'report\')">Send report now</button></div>';
+  }
+}
+
+function renderLogFilters() {
+  var fs = [{id:'today',l:'Today'},{id:'week',l:'This week'},{id:'month',l:'Month'},{id:'all',l:'All'}];
+  var html = '';
+  for (var i=0;i<fs.length;i++) {
+    html += '<button class="fbtn'+(logFilter===fs[i].id?' active':'')+'" onclick="setLogFilter(\''+fs[i].id+'\')">'+fs[i].l+'</button>';
+  }
+  document.getElementById('log-filters').innerHTML = html;
+}
+
+function setLogFilter(f) { logFilter=f; renderLog(); }
+
+function renderLog() {
+  renderLogFilters();
+  var entries = getFiltered(logFilter,null).slice().sort(function(a,b){ return new Date(b.startedAt||b.in)-new Date(a.startedAt||a.in); });
+  var list = document.getElementById('log-list');
+  if (!entries.length) { list.innerHTML='<div class="empty">No entries for this period</div>'; return; }
+  var html = '';
+  for (var i=0;i<entries.length;i++) {
+    var e = entries[i];
+    var isOffice = e.mode==='office';
+    var label = isOffice ? 'Office' : getAct(e.activity).label;
+    var val = isOffice ? calcH(e).toFixed(2)+'h' : e.increments.toFixed(1)+' units';
+    var sub = isOffice ? fmtDate(e.in)+' - '+fmtTime(e.in)+' to '+fmtTime(e.out) : fmtDate(e.startedAt)+' - '+fmtTime(e.startedAt)+(e.description?' - '+e.description:'');
+    var manTag = e.manual ? '<span style="font-size:10px;color:var(--text3);margin-left:5px;background:var(--bg4);padding:1px 5px;border-radius:3px">manual</span>' : '';
+    html += '<div class="entry"><div class="entry-row"><div><div class="elabel"><span class="edot '+e.mode+'"></span>'+label+manTag+'</div><div class="esub">'+sub+'</div></div><div style="display:flex;align-items:center;gap:4px"><div class="eval">'+val+'</div><button class="del-btn" onclick="delEntry('+e.id+')">x</button></div></div></div>';
+  }
+  list.innerHTML = html;
+}
+
+function delEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  data.entries = data.entries.filter(function(e){return e.id!==id;});
+  save(); renderLog(); updateOfficeMetrics(); updateRemoteMetrics();
+}
+
+function setManMode(m) {
+  manMode = m;
+  document.getElementById('man-mode-office').className = 'type-btn'+(m==='office'?' active':'');
+  document.getElementById('man-mode-remote').className = 'type-btn'+(m==='remote'?' active':'');
+  document.getElementById('man-office-form').className = 'man-form'+(m==='office'?' active':'');
+  document.getElementById('man-remote-form').className = 'man-form'+(m==='remote'?' active':'');
+}
+
+function setManAct(id) { manSelAct=id; renderActGrid('man-act-grid',manSelAct,'setManAct'); updateRemPreview(); }
+
+function updateOffPreview() {
+  var date=document.getElementById('mo-date').value;
+  var inT=document.getElementById('mo-in').value;
+  var outT=document.getElementById('mo-out').value;
+  var prev=document.getElementById('mo-preview');
+  if (!date||!inT||!outT) { prev.style.display='none'; return; }
+  var inD=new Date(date+'T'+inT), outD=new Date(date+'T'+outT);
+  if (outD<=inD) { prev.style.display='none'; return; }
+  var h=(outD-inD)/3600000;
+  prev.style.display='block';
+  prev.innerHTML = 'Preview: '+h.toFixed(2)+'h - pay $'+(h*RATE).toFixed(2)+' (+ $100 cursos counted weekly)';
+}
+
+function updateRemPreview() {
+  var mins=parseFloat(document.getElementById('mr-mins').value)||0;
+  var ms=mins*60000;
+  var inc=msToInc(ms);
+  document.getElementById('mr-units-disp').value = mins>0 ? inc.toFixed(1)+' units' : '';
+  var prev=document.getElementById('mr-preview');
+}
+
+function saveManOffice() {
+  var date=document.getElementById('mo-date').value;
+  var inT=document.getElementById('mo-in').value;
+  var outT=document.getElementById('mo-out').value;
+  var note=document.getElementById('mo-note').value.trim();
+  if (!date){showToast('Select a date');return;}
+  if (!inT||!outT){showToast('Enter time in and time out');return;}
+  var inD=new Date(date+'T'+inT),outD=new Date(date+'T'+outT);
+  if (outD<=inD){showToast('Time out must be after time in');return;}
+  var h=(outD-inD)/3600000;
+  var entry={id:Date.now(),mode:'office',in:inD.toISOString(),out:outD.toISOString(),startedAt:inD.toISOString(),note:note,manual:true};
+  data.entries.unshift(entry);
+  document.getElementById('mo-in').value=''; document.getElementById('mo-out').value='';
+  document.getElementById('mo-note').value=''; document.getElementById('mo-preview').style.display='none';
+  showToast('Added '+h.toFixed(2)+'h for '+fmtDate(inD));
+  save(); updateOfficeMetrics();
+}
+
+function saveManRemote() {
+  var date=document.getElementById('mr-date').value;
+  var startT=document.getElementById('mr-start').value;
+  var mins=parseFloat(document.getElementById('mr-mins').value)||0;
+  var desc=document.getElementById('mr-desc').value.trim();
+  if (!date){showToast('Select a date');return;}
+  if (mins<6){showToast('Minimum 6 minutes (1 unit)');return;}
+  var startD=startT?new Date(date+'T'+startT):new Date(date+'T09:00');
+  var ms=mins*60000;
+  var inc=msToInc(ms);
+  var entry={id:Date.now(),mode:'remote',activity:manSelAct,description:desc,startedAt:startD.toISOString(),ms:ms,increments:inc,manual:true};
+  data.entries.unshift(entry);
+  document.getElementById('mr-mins').value=''; document.getElementById('mr-units-disp').value='';
+  document.getElementById('mr-desc').value='';
+  showToast('Added '+inc.toFixed(1)+' units for '+fmtDate(startD));
+  save(); updateRemoteMetrics();
+}
+
+function renderRptFilters() {
+  var fs=[{id:'today',l:'Today'},{id:'week',l:'This week'},{id:'month',l:'Month'},{id:'all',l:'All'}];
+  var html='';
+  for (var i=0;i<fs.length;i++) html+='<button class="fbtn'+(rptFilter===fs[i].id?' active':'')+'" onclick="setRptFilter(\''+fs[i].id+'\')">'+fs[i].l+'</button>';
+  document.getElementById('rpt-filters').innerHTML=html;
+}
+function setRptFilter(f){rptFilter=f;renderReport();}
+
+function renderReport() {
+  renderRptFilters();
+  var periods={today:'Today',week:'This week',month:'This month',all:'All time'};
+  document.getElementById('rpt-period').textContent = periods[rptFilter]||'';
+
+  var offEntries=getFiltered(rptFilter,'office').slice().sort(function(a,b){return new Date(a.in)-new Date(b.in);});
+  var remEntries=getFiltered(rptFilter,'remote').slice().sort(function(a,b){return new Date(a.startedAt)-new Date(b.startedAt);});
+
+  var offH=0, offRows='';
+  for (var i=0;i<offEntries.length;i++) {
+    var e=offEntries[i]; var h=calcH(e); offH+=h;
+    offRows+='<tr><td>'+fmtDate(e.in)+'</td><td>'+fmtTime(e.in)+'</td><td>'+fmtTime(e.out)+'</td><td style="text-align:right;font-weight:600">'+h.toFixed(2)+'h</td></tr>';
+  }
+  if (!offRows) offRows='<tr><td colspan="4" style="color:var(--text3);padding:12px;text-align:center">No office entries</td></tr>';
+  document.getElementById('rpt-office-tbody').innerHTML=offRows;
+  document.getElementById('rpt-office-sub').innerHTML='<span style="color:var(--text2)">'+offH.toFixed(2)+'h x $'+RATE+'/hr</span><span style="color:var(--text)">$'+(offH*RATE).toFixed(2)+'</span>';
+
+  var remInc=0,remMs=0,remRows='';
+  for (var j=0;j<remEntries.length;j++) {
+    var r=remEntries[j]; var act=getAct(r.activity); remInc+=r.increments; remMs+=r.ms;
+    remRows+='<tr><td>'+fmtDate(r.startedAt)+'<div class="sub">'+fmtTime(r.startedAt)+'</div></td><td><span class="atag">'+act.label+'</span></td><td style="color:var(--text2)">'+(r.description||'-')+'</td><td style="text-align:right;font-weight:600;color:var(--gold)">'+r.increments.toFixed(1)+'</td></tr>';
+  }
+  if (!remRows) remRows='<tr><td colspan="4" style="color:var(--text3);padding:12px;text-align:center">No remote entries</td></tr>';
+  document.getElementById('rpt-remote-tbody').innerHTML=remRows;
+  document.getElementById('rpt-remote-sub').innerHTML='<span style="color:var(--text2)">'+remInc.toFixed(1)+' billable units ('+( remMs/3600000).toFixed(2)+'h raw)</span><span style="color:var(--gold)">'+remInc.toFixed(1)+' units</span>';
+
+  document.getElementById('rpt-grand-val').textContent = '$'+(offH*RATE+CURSOS).toFixed(2)+' office + '+remInc.toFixed(1)+' remote units';
+
+  var now=new Date(); var diff=now.getDay()===0?-6:1-now.getDay();
+  var mon=new Date(now); mon.setDate(now.getDate()+diff); mon.setHours(0,0,0,0);
+  var fri=new Date(mon); fri.setDate(mon.getDate()+4);
+  document.getElementById('send-weekend').value=fri.toISOString().split('T')[0];
+  if (data.prefs.mgrEmail) document.getElementById('mgr-email').value=data.prefs.mgrEmail;
+}
+
+function setMgr(email,label) { document.getElementById('mgr-email').value=email; showToast('Selected: '+label); }
+
+function sendReport() {
+  var email=document.getElementById('mgr-email').value.trim();
+  var weekend=document.getElementById('send-weekend').value;
+  var name=data.prefs.name;
+  if (!email){showToast('Select or enter manager email');return;}
+  if (!name){showToast('Set your name in profile first');return;}
+  var offEntries=getFiltered(rptFilter,'office').slice().sort(function(a,b){return new Date(a.in)-new Date(b.in);});
+  var remEntries=getFiltered(rptFilter,'remote').slice().sort(function(a,b){return new Date(a.startedAt)-new Date(b.startedAt);});
+  if (!offEntries.length&&!remEntries.length){showToast('No entries to send');return;}
+  data.prefs.mgrEmail=email; save();
+
+  var offH=0,offLines='';
+  for (var i=0;i<offEntries.length;i++) {
+    var e=offEntries[i]; var h=calcH(e); offH+=h;
+    var d=new Date(e.in).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    offLines+=d+': '+fmtTime(new Date(e.in))+' - '+fmtTime(new Date(e.out))+' ('+h.toFixed(2)+'h)\n';
+  }
+  var remInc=0,remMs=0,remLines='';
+  for (var j=0;j<remEntries.length;j++) {
+    var r=remEntries[j]; var act=getAct(r.activity); remInc+=r.increments; remMs+=r.ms;
+    var d2=new Date(r.startedAt).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    remLines+=d2+' ['+act.label+'] '+(r.description||'').substring(0,30)+' - '+r.increments.toFixed(1)+' units\n';
+  }
+
+  var body = 'Hi,\n\nWork report for week ending '+weekend+'.\n';
+  body += 'Employee: '+name+(data.prefs.email?' ('+data.prefs.email+')':'')+'\n';
+  body += 'Org: Ministerios Una Voz Profetica en las Naciones\n\n';
+  body += '--- OFFICE HOURS ($'+RATE+'/hr) ---\n';
+  body += (offLines||'(none)\n');
+  body += 'Office subtotal: '+offH.toFixed(2)+'h = $'+(offH*RATE).toFixed(2)+'\n';
+  body += 'Cursos Pastor Adrian Amado: $'+CURSOS+'\n';
+  body += 'Office total: $'+(offH*RATE+CURSOS).toFixed(2)+'\n\n';
+  body += '--- REMOTE BILLABLE ---\n';
+  body += (remLines||'(none)\n');
+  body += 'Remote subtotal: '+remInc.toFixed(1)+' units ('+( remMs/3600000).toFixed(2)+'h)\n\n';
+  body += '--- GRAND TOTAL ---\n';
+  body += 'Office+Cursos: $'+(offH*RATE+CURSOS).toFixed(2)+'  |  Remote: '+remInc.toFixed(1)+' units\n\n';
+  body += 'Thank you,\n'+name;
+
+  var sub = encodeURIComponent('Work Report - '+name+' - Week ending '+weekend);
+  var url = 'https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(email)+'&su='+sub+'&body='+encodeURIComponent(body);
+  if (url.length > 6500) {
+    navigator.clipboard.writeText(body).then(function(){
+      showToast('Body copied - opening Gmail');
+    }).catch(function(){ showToast('Opening Gmail'); });
+    window.open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(email)+'&su='+sub,'_blank');
+  } else {
+    window.open(url,'_blank');
+    showToast('Opening Gmail...');
+  }
+}
+
+function showTab(t) {
+  var tabs = ['track','manual','log','report'];
+  for (var i=0;i<tabs.length;i++) {
+    document.getElementById('tab-'+tabs[i]).style.display = tabs[i]===t?'block':'none';
+  }
+  document.querySelectorAll('.tab').forEach(function(el,i){ el.classList.toggle('active',tabs[i]===t); });
+  if (t==='log') renderLog();
+  if (t==='report') renderReport();
+  if (t==='track') checkThursday();
+  if (t==='manual') {
+    renderActGrid('man-act-grid',manSelAct,'setManAct');
+    setManMode(mode==='remote'?'remote':'office');
+  }
+}
+
+function showToast(msg) {
+  var t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._t); t._t=setTimeout(function(){t.classList.remove('show');},2800);
+}
+
+var hasProfile = load();
+renderActGrid('act-grid',selAct,'selActivity');
+updateOfficeMetrics(); updateRemoteMetrics();
+var todayISO = new Date().toISOString().split('T')[0];
+document.getElementById('mo-date').value = todayISO;
+document.getElementById('mr-date').value = todayISO;
+document.getElementById('mo-in').addEventListener('input',updateOffPreview);
+document.getElementById('mo-out').addEventListener('input',updateOffPreview);
+document.getElementById('mo-date').addEventListener('input',updateOffPreview);
+setSyncStatus('saved');
+if (hasProfile) { showApp(); }
+else { document.getElementById('setup-screen').style.display='flex'; }
+checkThursday();
+</script>
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  });
+}
+</script>
+</body>
+</html>
